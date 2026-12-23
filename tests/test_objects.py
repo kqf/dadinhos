@@ -5,15 +5,13 @@ import numpy as np
 import pytest
 
 from dadinhos.generate import (
-    Annotation,
-    Sample,
     distribution_count,
     distribution_size,
-    load_samples,
     make_detection_task,
     make_objects,
     render_sample,
 )
+from dadinhos.samples import Annotation, Sample, load_samples
 
 
 @pytest.fixture
