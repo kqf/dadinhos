@@ -1,57 +1,18 @@
-import json
 import math
 import pathlib
 import random
-from dataclasses import dataclass
-from typing import Any, Callable, Generic, TypeVar
+from typing import Callable
 
 import click
 import cv2
 import numpy as np
-from dacite import Config, from_dict
-from dataclasses_json import dataclass_json
 
-RelativeXYXY = tuple[float, float, float, float]
-
-
-@dataclass_json
-@dataclass
-class Annotation:
-    bbox: RelativeXYXY
-    label: str
-    score: float
-
-
-T = TypeVar("T")
-
-
-@dataclass_json
-@dataclass
-class Sample(Generic[T]):
-    file_name: str
-    annotations: list[T]
-
-
-def save_samples(path: pathlib.Path, samples: list[Sample]):
-    with path.open("w", encoding="utf-8") as f:
-        json.dump([s.to_dict() for s in samples], f, indent=4)  # type: ignore
-
-
-def deserialize(
-    entry: dict[str, Any],
-    sample_type: type[Sample[T]],
-) -> Sample[T]:
-    return from_dict(
-        data_class=sample_type,
-        data=entry,
-        config=Config(cast=[tuple]),
-    )
-
-
-def load_samples(path: pathlib.Path | str) -> list[Sample[Annotation]]:
-    with open(path) as f:
-        df = json.load(f)
-    return [deserialize(x, Sample[Annotation]) for x in df]
+from dadinhos.samples import (
+    Annotation,
+    RelativeXYXY,
+    Sample,
+    save_samples,
+)
 
 
 def _iou(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
