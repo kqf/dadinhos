@@ -28,6 +28,7 @@ class Sample(Generic[T]):
 
 
 def save_samples(path: pathlib.Path, samples: list[Sample]):
+    path.parent.mkdir(exist_ok=True, parents=True)
     with path.open("w", encoding="utf-8") as f:
         json.dump([s.to_dict() for s in samples], f, indent=4)  # type: ignore
 
@@ -43,7 +44,10 @@ def deserialize(
     )
 
 
-def load_samples(path: pathlib.Path | str) -> list[Sample[Annotation]]:
+def load_samples(
+    path: pathlib.Path | str,
+    sample_type: type[Sample[Any]] = Sample[Annotation],
+) -> list[Sample[Any]]:
     with open(path) as f:
         df = json.load(f)
-    return [deserialize(x, Sample[Annotation]) for x in df]
+    return [deserialize(x, sample_type) for x in df]
