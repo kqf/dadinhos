@@ -1,6 +1,7 @@
 import json
 import pathlib
-from dataclasses import asdict, dataclass
+from collections.abc import Callable
+from dataclasses import asdict, dataclass, replace
 from typing import Any, Generic, TypeVar
 
 from dacite import Config, from_dict
@@ -14,7 +15,7 @@ RelativeXYXY = tuple[float, float, float, float]
 class Annotation:
     bbox: RelativeXYXY
     label: str
-    score: float
+    score: float = float("nan")
 
 
 T = TypeVar("T")
@@ -44,11 +45,30 @@ def deserialize(
     )
 
 
+def resolve_relative_file_names(
+    samples: list[Sample[T]],
+    path: pathlib.Path,
+) -> list[Sample[T]]:
+    folder = path.parent
+
+    def resolve(file_name: str) -> str:
+        # Don't prepend the folder twice, e.g. for re-saved samples
+        if pathlib.Path(file_name).is_relative_to(folder):
+            return file_name
+        return str(folder / file_name)
+
+    return [replace(s, file_name=resolve(s.file_name)) for s in samples]
+
+
 def load_samples(
     path: pathlib.Path | str,
     # mypy can't infer the correct type from defaults
     sample_type: type[Sample[Any]] = Sample[Annotation],  # type: ignore
+    patch: Callable[
+        [list[Sample[Any]], pathlib.Path], list[Sample[Any]]
+    ] = resolve_relative_file_names,
 ) -> list[Sample[Any]]:
-    with open(path) as f:
+    path = pathlib.Path(path)
+    with path.open(encoding="utf-8") as f:
         df = json.load(f)
-    return [deserialize(x, sample_type) for x in df]
+    return patch([deserialize(x, sample_type) for x in df], path)
