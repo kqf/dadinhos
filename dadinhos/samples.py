@@ -15,7 +15,7 @@ RelativeXYXY = tuple[float, float, float, float]
 class Annotation:
     bbox: RelativeXYXY
     label: str
-    score: float
+    score: float = float("nan")
 
 
 T = TypeVar("T")
